@@ -8,7 +8,7 @@
 
 The stack is five services: Laminar (the public gateway), Frontend, AppServer, ClickHouse and Postgres.
 
-- **Upstream's own images, pinned.** The dashboard and the Rust app server run from the official `ghcr.io/lmnr-ai` images at release v0.3.0, with ClickHouse 26.5 and Postgres 16, as in upstream's self-host compose. Nothing moves until you bump a tag.
+- **Upstream's own images, pinned.** The dashboard and the Rust app server run from the official `ghcr.io/lmnr-ai` images at release v0.3.0, with ClickHouse 26.5 and Postgres 16, as in upstream's self-host compose. The dashboard's image is rebuilt with one change, a security-patched Node.js (26.15.1), because Laminar's own images still ship one with a critical flaw. Nothing moves until you bump a tag.
 - **One URL for the dashboard and the SDKs.** The Laminar service is a small Caddy gateway. It sends `/v1/*` (SDK and OpenTelemetry ingestion, authenticated with project API keys) to the app server and everything else to the dashboard. The app server itself has no public address: its internal dashboard API has no authentication of its own, so it stays on the private network.
 - **A login in front of the dashboard.** Self-hosted Laminar signs anyone in with just an email address, no password. The gateway puts a password prompt in front of the dashboard, with a password generated for your deploy. Only SDK traffic with a valid project API key gets past it without one.
 - **Migrations on every boot.** The dashboard runs the Postgres and ClickHouse migrations when it starts, and the app server waits for it. Upgrading is bumping the image tags.
@@ -73,6 +73,8 @@ Any other OpenTelemetry exporter can send OTLP/HTTP (protobuf or JSON) to `https
 **What the gateway doesn't open.** Public trace share links and the `lmnr` CLI's browser login go through the dashboard, so they also hit the password prompt. Email, Slack and RabbitMQ are left out, as in upstream's lightweight compose. Upstream's anonymous usage telemetry is on by default; set `LAMINAR_TELEMETRY_DISABLED=true` on Frontend to turn it off.
 
 **Full-text search is off.** Upstream's compose includes Quickwit for searching span inputs and outputs, but the v0.3.0 dashboard image doesn't ship the index definitions it needs to create the search index, so search stays empty even there. This template leaves Quickwit out (`QUICKWIT_ENABLED=false`) and saves the memory. Filters, SQL and everything else work. It will come back once upstream's image creates the index.
+
+**Deployed before December 31, 2026?** Your Frontend service runs Node.js 26.11.1, which has a critical flaw in how it reads JSON ([CVE-2026-143945](https://github.com/advisories/GHSA-x786-6gw9-p85p)). The gateway's password keeps strangers away from the dashboard, but fix it anyway: in Railway, open **Frontend** > **Settings** > **Source** and set the image to the one in [template-config.json](https://github.com/two-workspaces/laminar/blob/main/template-config.json) (`ghcr.io/two-workspaces/laminar:...`), then deploy. It is the same Laminar v0.3.0, so nothing else changes and your data stays as it is.
 
 **Resources.** Measured on Railway after first boot and some use, the idle stack sits at about 1.8 GB of RAM: ClickHouse about 1.1 GB, the dashboard about 300 MB, the app server about 210 MB, Postgres about 150 MB and the gateway under 20 MB. That needs the Hobby plan or higher. Back up the ClickHouse and Postgres volumes; ClickHouse holds every span.
 
