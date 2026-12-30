@@ -58,7 +58,7 @@
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "ghcr.io/lmnr-ai/frontend:v0.3.0"
+        "image": "ghcr.io/two-workspaces/laminar:f755a84"
       },
       "networking": {
         "serviceDomains": {}
